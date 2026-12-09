@@ -47,7 +47,7 @@ export default async function EditOpportunityPage({ params, searchParams }: Prop
     listSalesUsersForSelect({
       viewer: { id: session.user.id, role: session.user.role },
       roles: ["SALES", "SALES_MANAGER", "ADMIN"],
-      includeUserIds: [full.ownerId],
+      includeUserIds: full.ownerId ? [full.ownerId] : [],
     }),
   ]);
 
@@ -66,7 +66,11 @@ export default async function EditOpportunityPage({ params, searchParams }: Prop
         submitLabel="保存"
         currentUser={{ id: session.user.id, name: session.user.name }}
         readOnlyOwner={
-          showOwnerSelect ? undefined : { id: full.owner.id, name: full.owner.name }
+          showOwnerSelect
+            ? undefined
+            : full.owner
+              ? { id: full.owner.id, name: full.owner.name }
+              : { id: "", name: "公海池" }
         }
         initialCustomerName={full.customer?.name}
         stageOptions={opportunityFormOptions.stageOptions}
@@ -95,7 +99,7 @@ export default async function EditOpportunityPage({ params, searchParams }: Prop
           winProbability: full.winProbability,
           competitor: full.competitor,
           notes: full.notes,
-          ownerId: full.ownerId,
+          ownerId: full.ownerId ?? null,
           amountLocked: full.amountLocked,
         }}
       />

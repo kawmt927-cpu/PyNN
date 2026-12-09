@@ -6,7 +6,7 @@ import { getOpportunityGradeLabel } from "@/lib/opportunities/grade";
 
 type EditInput = {
   title: string;
-  ownerId: string;
+  ownerId: string | null;
   ownerName: string;
   expectedAmount: number;
   expectedCloseDate: string;
@@ -125,7 +125,7 @@ export function buildFollowUpOpportunityChanges(
 }
 
 export function buildOpportunityEditChanges(
-  existing: Opportunity & { owner: { name: string } },
+  existing: Opportunity & { owner: { name: string } | null },
   next: EditInput,
   stageLabels: Record<string, string>,
   gradeLabels: Record<string, string> = {}
@@ -137,7 +137,7 @@ export function buildOpportunityEditChanges(
   }
 
   if (existing.ownerId !== next.ownerId) {
-    pushChange(changes, "负责销售", existing.owner.name, next.ownerName);
+    pushChange(changes, "负责销售", existing.owner?.name ?? "公海池", next.ownerName);
   }
 
   if ((existing.grade ?? null) !== next.grade) {

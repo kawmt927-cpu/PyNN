@@ -343,17 +343,19 @@ export function createManagerAgentTools(session: ManagerAgentSession) {
             grade: o.grade,
             expectedAmount: money(Number(o.expectedAmount)),
             expectedCloseDate: dayKey(o.expectedCloseDate),
-            ownerName: o.owner.name,
-            ownerRole: o.owner.role,
-            ownerRoleLabel: roleLabel(o.owner.role),
+            ownerName: o.owner?.name ?? "公海池",
+            ownerRole: o.owner?.role ?? null,
+            ownerRoleLabel: o.owner ? roleLabel(o.owner.role) : "公海",
             customerName: o.customer?.name ?? null,
             lastVisitAt: lastVisitAt ? dayKey(lastVisitAt) : null,
             daysSinceVisit,
             href: `/opportunities/${o.id}`,
             actionHint:
-              o.owner.role === "SALES"
-                ? "建议销管催该一线销售跟进拜访"
-                : "负责人非一线销售，勿按外勤销售标准催其本人跑客户",
+              !o.owner
+                ? "公海商机，建议销管分配负责人"
+                : o.owner.role === "SALES"
+                  ? "建议销管催该一线销售跟进拜访"
+                  : "负责人非一线销售，勿按外勤销售标准催其本人跑客户",
           };
         });
         const filtered =

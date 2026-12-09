@@ -214,7 +214,7 @@ export async function updateOpportunityFromAgent(
   const nextData = {
     title: input.title?.trim() ?? existing.title,
     ownerId: existing.ownerId,
-    ownerName: existing.owner.name,
+    ownerName: existing.owner?.name ?? "公海池",
     expectedAmount: input.expectedAmount ?? Number(existing.expectedAmount),
     expectedCloseDate:
       input.expectedCloseDate ?? `${existing.expectedCloseDate.getFullYear()}-${String(existing.expectedCloseDate.getMonth() + 1).padStart(2, "0")}`,

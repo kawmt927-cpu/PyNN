@@ -71,7 +71,7 @@ export default async function MobileOpportunityDetailPage({ params }: Props) {
           </div>
           <div>
             <dt className="text-xs text-muted-foreground">负责销售</dt>
-            <dd>{opportunity.owner.name}</dd>
+            <dd>{opportunity.owner?.name ?? "公海池"}</dd>
           </div>
           {opportunity.requirementDesc ? (
             <div>

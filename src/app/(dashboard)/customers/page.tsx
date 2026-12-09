@@ -182,13 +182,20 @@ export default async function CustomersPage({ searchParams }: Props) {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-3">
         <h1 className="text-2xl font-bold">客户管理</h1>
-        {canCreateCustomer ? (
-          <Button asChild>
-            <Link href="/customers/new">新增客户</Link>
-          </Button>
-        ) : null}
+        <div className="flex flex-wrap gap-2">
+          {canManageCustomerOwner(session.user.role) ? (
+            <Button asChild variant="outline">
+              <Link href="/customers/offboard">离职交接</Link>
+            </Button>
+          ) : null}
+          {canCreateCustomer ? (
+            <Button asChild>
+              <Link href="/customers/new">新增客户</Link>
+            </Button>
+          ) : null}
+        </div>
       </div>
 
       <div className="flex gap-2 border-b">

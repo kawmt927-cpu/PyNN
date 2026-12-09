@@ -692,8 +692,8 @@ export async function searchSalesActivityByKeyword(
         kind: "opportunity" as const,
         id: row.id,
         at: row.updatedAt,
-        userId: row.owner.id,
-        userName: row.owner.name,
+        userId: row.owner?.id ?? "",
+        userName: row.owner?.name ?? "公海池",
         title: row.title,
         snippet: buildKeywordSnippet(
           matched.value ? `${matched.label}：${matched.value}` : row.title,

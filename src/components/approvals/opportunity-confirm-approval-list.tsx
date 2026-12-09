@@ -1,5 +1,5 @@
-import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { WorkspaceEntityLink } from "@/components/workspace/workspace-link";
 import { Input } from "@/components/ui/input";
 import { APPROVAL_TYPE_LABELS } from "@/lib/approvals/constants";
 import {
@@ -44,30 +44,39 @@ export function OpportunityConfirmApprovalList({ items, showActions }: Props) {
               {APPROVAL_TYPE_LABELS.OPPORTUNITY_CONFIRM}
             </span>
             <span className="font-medium">
-              {row.createdBy?.name ?? row.owner.name}
+              {row.createdBy?.name ?? row.owner?.name ?? "公海池"}
             </span>
             <span className="text-muted-foreground">·</span>
             {row.customer ? (
-              <Link
+              <WorkspaceEntityLink
+                kind="customer"
+                id={row.customer.id}
                 href={`/customers/${row.customer.id}`}
+                title={row.customer.name}
                 className="text-primary hover:underline"
               >
                 {row.customer.name}
-              </Link>
+              </WorkspaceEntityLink>
             ) : (
               <span className="text-muted-foreground">未指定客户</span>
             )}
             <span className="text-muted-foreground">·</span>
-            <Link href={`/opportunities/${row.id}`} className="text-primary hover:underline">
+            <WorkspaceEntityLink
+              kind="opportunity"
+              id={row.id}
+              href={`/opportunities/${row.id}`}
+              title={row.title}
+              className="text-primary hover:underline"
+            >
               {row.title}
-            </Link>
+            </WorkspaceEntityLink>
             <span className="ml-auto text-muted-foreground">
               {format(row.createdAt, "yyyy-MM-dd HH:mm")}
             </span>
           </div>
           <p className="text-muted-foreground">
             状态：{opportunityConfirmStatusLabel(row.confirmStatus)} · 预计{" "}
-            {formatAmount(row.expectedAmount)} · 负责人 {row.owner.name}
+            {formatAmount(row.expectedAmount)} · 负责人 {row.owner?.name ?? "公海池"}
           </p>
           {row.confirmRejectReason ? (
             <p className="mt-1 text-muted-foreground">驳回原因：{row.confirmRejectReason}</p>

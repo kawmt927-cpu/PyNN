@@ -894,7 +894,7 @@ export async function getMapDashboardBundle(): Promise<MapDashboardBundle> {
       city: locCustomer?.city ?? null,
       district: locCustomer?.district ?? null,
       customerName: locCustomer?.name ?? null,
-      ownerName: o.owner.name,
+      ownerName: o.owner?.name ?? "公海池",
       stage: o.stage,
       expectedAmount: amount,
     });

@@ -77,7 +77,7 @@ export default async function OpportunityFollowUpsPage({ params, searchParams }:
           <h1 className="text-2xl font-bold">商机跟进</h1>
           <p className="mt-1 text-muted-foreground">
             {opportunity.title} · {OPPORTUNITY_STATUS_LABELS[opportunity.status]} · 负责：
-            {opportunity.owner.name}
+            {opportunity.owner?.name ?? "公海池"}
           </p>
           <p className="mt-1 text-sm text-muted-foreground">
             主要客户：

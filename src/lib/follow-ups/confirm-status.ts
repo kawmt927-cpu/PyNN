@@ -29,7 +29,7 @@ export function resolveFollowUpConfirmStatus(input: {
 export function resolveOpportunityFollowUpConfirmStatus(input: {
   role: UserRole;
   userId: string;
-  opportunity: { id: string; ownerId: string; status: "NOT_SIGNED" | "SIGNED" | "ABANDONED" };
+  opportunity: { id: string; ownerId: string | null; status: "NOT_SIGNED" | "SIGNED" | "ABANDONED" };
   customer: CustomerResponsibleShape;
   hasPendingAssignment?: boolean;
 }): FollowUpConfirmStatus {

@@ -831,7 +831,8 @@ model Opportunity {
   title             String
   /** 主要客户（可选；渠道/第三方等放 parties） */
   customerId        String?
-  ownerId           String
+  /** 负责销售；null = 公海池（未分配） */
+  ownerId           String?
   expectedAmount    Decimal
   expectedCloseDate DateTime
   stage             String
@@ -855,7 +856,7 @@ model Opportunity {
   updatedAt         DateTime          @updatedAt
 
   customer   Customer?               @relation(fields: [customerId], references: [id])
-  owner      User                    @relation("OpportunityOwner", fields: [ownerId], references: [id])
+  owner      User?                   @relation("OpportunityOwner", fields: [ownerId], references: [id])
   createdBy  User?                   @relation("OpportunityCreator", fields: [createdById], references: [id])
   confirmedBy User?                  @relation("OpportunityConfirmer", fields: [confirmedById], references: [id])
   parties    OpportunityParty[]

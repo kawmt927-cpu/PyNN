@@ -136,7 +136,7 @@ export default async function OpportunityDetailPage({ params, searchParams }: Pr
         <div>
           <h1 className="text-2xl font-bold">{full.title}</h1>
           <p className="text-sm text-muted-foreground">
-            {OPPORTUNITY_STATUS_LABELS[full.status]} · 负责：{full.owner.name}
+            {OPPORTUNITY_STATUS_LABELS[full.status]} · 负责：{full.owner?.name ?? "公海池"}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">

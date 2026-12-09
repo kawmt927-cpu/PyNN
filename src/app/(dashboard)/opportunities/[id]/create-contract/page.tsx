@@ -46,7 +46,7 @@ export default async function CreateContractFromOpportunityPage({ params, search
     listSalesUsersForSelect({
       viewer: { id: session.user.id, role: session.user.role },
       roles: ["SALES", "SALES_MANAGER", "ADMIN"],
-      includeUserIds: [full.ownerId],
+      includeUserIds: full.ownerId ? [full.ownerId] : [],
     }),
     getConfigOptions(CONFIG_CATEGORY.CONTRACT_PAYMENT_METHOD),
     getConfigOptions(CONFIG_CATEGORY.INTERNAL_COST_PRODUCT),
@@ -96,7 +96,7 @@ export default async function CreateContractFromOpportunityPage({ params, search
           signCustomerName: presetCustomerName,
           endUserCustomerId: presetCustomerId,
           endUserCustomerName: presetCustomerName,
-          ownerId: full.ownerId,
+          ownerId: full.ownerId ?? undefined,
           ourRepresentativeId: session.user.id,
         }}
         submitLabel="提交销售合同"

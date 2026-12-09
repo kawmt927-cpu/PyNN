@@ -30,7 +30,7 @@ export function canRestoreOpportunity(role: UserRole) {
 export function canEditOpportunityContent(
   role: UserRole,
   userId: string,
-  opportunity: { ownerId: string; status: OpportunityStatus }
+  opportunity: { ownerId: string | null; status: OpportunityStatus }
 ) {
   if (opportunity.status === "ABANDONED") return false;
   if (opportunity.status === "SIGNED") {
@@ -44,7 +44,7 @@ export function canEditOpportunityContent(
 export function canFollowUpOpportunity(
   role: UserRole,
   userId: string,
-  opportunity: { ownerId: string; status: OpportunityStatus }
+  opportunity: { ownerId: string | null; status: OpportunityStatus }
 ) {
   if (opportunity.status !== "NOT_SIGNED") return false;
   if (canManageOpportunityOwner(role)) return true;
@@ -55,7 +55,7 @@ export function canFollowUpOpportunity(
 export function canEditOpportunity(
   role: UserRole,
   userId: string,
-  opportunity: { ownerId: string; status: OpportunityStatus }
+  opportunity: { ownerId: string | null; status: OpportunityStatus }
 ) {
   return canEditOpportunityContent(role, userId, opportunity);
 }
@@ -141,7 +141,7 @@ export async function getOpportunityForUser(
 export async function canFollowUpOpportunityForUser(
   role: UserRole,
   userId: string,
-  opportunity: { id: string; ownerId: string; status: OpportunityStatus }
+  opportunity: { id: string; ownerId: string | null; status: OpportunityStatus }
 ) {
   if (canFollowUpOpportunity(role, userId, opportunity)) return true;
   if (opportunity.status !== "NOT_SIGNED") return false;

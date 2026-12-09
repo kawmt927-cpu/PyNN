@@ -28,7 +28,10 @@ import {
 } from "@/lib/follow-ups/unified";
 import { ensureTodayDailyLog } from "@/lib/sales-log/daily-log";
 import { createFollowUpFromAgent } from "@/lib/sales-log/write";
-import { listPendingAssignmentsForFollowUp } from "@/lib/today-work/assignment-follow-up-complete";
+import {
+  assertCompletableAssignmentIds,
+  listPendingAssignmentsForFollowUp,
+} from "@/lib/today-work/assignment-follow-up-complete";
 
 function parseOwnerField(raw: FormDataEntryValue | null): string | null {
   const value = raw?.toString().trim() ?? "";
@@ -620,17 +623,10 @@ export async function createFollowUp(formData: FormData): Promise<ActionResult> 
   const now = new Date();
   const [pendingPlans, pendingAssignments] = await Promise.all([
     getCustomerPendingFollowPlans(parsed.customerId, now, { forUserId: session.user.id }),
+    // 与弹窗列表一致：按客户拉取全部未完成指派，不按本次关联商机收窄
     listPendingAssignmentsForFollowUp({
       assigneeId: session.user.id,
       customerId: parsed.customerId,
-      opportunityIds:
-        opportunityIdsFromForm.length > 0
-          ? opportunityIdsFromForm
-          : opportunityIdsFromJson.length > 0
-            ? opportunityIdsFromJson
-            : parsed.opportunityId
-              ? [parsed.opportunityId]
-              : [],
     }),
   ]);
   const pendingKeySet = new Set(
@@ -644,12 +640,11 @@ export async function createFollowUp(formData: FormData): Promise<ActionResult> 
       throw new Error("请选择是否完成指派任务");
     }
     if (!skipAssignmentCompletion) {
-      const pendingIdSet = new Set(pendingAssignments.map((a) => a.id));
-      for (const id of completedAssignmentIds) {
-        if (!pendingIdSet.has(id)) {
-          throw new Error("所选任务无效或已完成");
-        }
-      }
+      await assertCompletableAssignmentIds({
+        assigneeId: session.user.id,
+        customerId: parsed.customerId,
+        assignmentIds: completedAssignmentIds,
+      });
     }
   }
 
@@ -747,10 +742,19 @@ export async function assignCustomerToSales(formData: FormData) {
   const salesUserId = formData.get("salesUserId") as string;
   if (!customerId || !salesUserId) throw new Error("参数不完整");
 
-  const customer = await prisma.customer.findUnique({ where: { id: customerId } });
+  const customer = await prisma.customer.findUnique({
+    where: { id: customerId },
+    include: { owner: { select: { name: true } } },
+  });
   if (!customer) throw new Error("客户不存在");
 
+  const fromOwnerName = customer.owner?.name ?? null;
+  let toOwnerName: string | null = null;
+  let nextOwnerId: string | null = null;
+
   if (salesUserId === POOL_OWNER_VALUE) {
+    nextOwnerId = null;
+    toOwnerName = null;
     await prisma.customer.update({
       where: { id: customerId },
       data: { ownerId: null },
@@ -767,9 +771,11 @@ export async function assignCustomerToSales(formData: FormData) {
   } else {
     const target = await prisma.user.findFirst({
       where: { id: salesUserId, role: { in: CUSTOMER_ASSIGNABLE_ROLES } },
-      select: { id: true },
+      select: { id: true, name: true },
     });
     if (!target) throw new Error("只能分配给销售、销售管理或管理员");
+    nextOwnerId = target.id;
+    toOwnerName = target.name;
 
     await prisma.$transaction(async (tx) => {
       await tx.customer.update({
@@ -785,6 +791,21 @@ export async function assignCustomerToSales(formData: FormData) {
           reviewedAt: new Date(),
         },
       });
+    });
+  }
+
+  if (customer.ownerId !== nextOwnerId) {
+    const { recordOwnershipChange, ENTITY_TYPES } = await import(
+      "@/lib/audit/ownership-change"
+    );
+    await recordOwnershipChange({
+      entityType: ENTITY_TYPES.CUSTOMER,
+      entityId: customerId,
+      actorUserId: session.user.id,
+      entityTitle: customer.name,
+      fromOwnerName,
+      toOwnerName,
+      reason: salesUserId === POOL_OWNER_VALUE ? "手动释放公海" : "手动分配负责人",
     });
   }
 

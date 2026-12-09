@@ -159,7 +159,7 @@ export default async function OpportunitiesPage({ searchParams }: Props) {
       customer: opp.customer
         ? { id: opp.customer.id, name: opp.customer.name }
         : null,
-      owner: { id: opp.owner.id, name: opp.owner.name },
+      owner: opp.owner ? { id: opp.owner.id, name: opp.owner.name } : null,
       canEdit,
       canFollowUp: canFollowUpOpportunity(
         session.user.role,

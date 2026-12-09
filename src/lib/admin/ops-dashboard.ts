@@ -577,7 +577,7 @@ export async function getAdminOpsDashboard(
       grade: o.grade,
       expectedAmount: Number(o.expectedAmount),
       customerName: o.customer?.name ?? null,
-      ownerName: o.owner.name,
+      ownerName: o.owner?.name ?? "公海池",
       expectedCloseDate: o.expectedCloseDate,
     })),
     opportunityFocusCount: topOpps.length,

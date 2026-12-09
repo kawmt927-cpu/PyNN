@@ -108,6 +108,14 @@ export default async function AdminUsersPage() {
                         <Button asChild variant="ghost" size="sm">
                           <Link href={`/admin/users/${u.id}/edit`}>编辑</Link>
                         </Button>
+                        {u.personnelProfile?.enabled !== false &&
+                        (u.role === "SALES" ||
+                          u.role === "SALES_MANAGER" ||
+                          u.role === "ADMIN") ? (
+                          <Button asChild variant="ghost" size="sm">
+                            <Link href={`/customers/offboard?userId=${u.id}`}>离职交接</Link>
+                          </Button>
+                        ) : null}
                         {u.wecomUserId ? (
                           <UnbindWecomButton
                             userId={u.id}

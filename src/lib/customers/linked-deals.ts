@@ -12,7 +12,9 @@ export type CustomerLinkedOpportunity = {
   status: OpportunityStatus;
   expectedAmount: Decimal;
   expectedCloseDate: Date;
-  owner: { name: string };
+  owner: { name: string } | null;
+  /** 商机主要客户名称（渠道详情页首列优先展示） */
+  primaryCustomerName: string | null;
   /** 该客户在此商机上的角色文案 */
   relationRoles: string[];
 };
@@ -80,6 +82,7 @@ export async function listOpportunitiesLinkedToCustomer(input: {
     ...(input.take != null ? { take: input.take } : {}),
     include: {
       owner: { select: { name: true } },
+      customer: { select: { name: true } },
       parties: {
         where: { customerId: input.customerId },
         select: { role: true },
@@ -95,6 +98,7 @@ export async function listOpportunitiesLinkedToCustomer(input: {
     expectedAmount: row.expectedAmount,
     expectedCloseDate: row.expectedCloseDate,
     owner: row.owner,
+    primaryCustomerName: row.customer?.name ?? null,
     relationRoles: uniqueRoles([
       ...(row.customerId === input.customerId ? ["主要客户"] : []),
       ...partyRoleLabels(row.parties.map((p) => p.role)),

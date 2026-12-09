@@ -42,7 +42,7 @@ export type OpportunityListRow = {
   expectedCloseDate: string;
   createdAt: string;
   customer: { id: string; name: string } | null;
-  owner: { id: string; name: string };
+  owner: { id: string; name: string } | null;
   canEdit: boolean;
   canFollowUp: boolean;
   canSign: boolean;
@@ -315,7 +315,7 @@ export function OpportunityListPanel({
                       <td className="py-3 pr-4">
                         {OPPORTUNITY_STATUS_LABELS[opp.status]}
                       </td>
-                      <td className="py-3 pr-4">{opp.owner.name}</td>
+                      <td className="py-3 pr-4">{opp.owner?.name ?? "公海池"}</td>
                       <td className={cn("py-3")}>
                         <OpportunityRowActions
                           opportunityId={opp.id}

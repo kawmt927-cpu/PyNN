@@ -22,6 +22,7 @@ import type { DealPartyDraft } from "@/lib/deals/party-roles";
 import { createOpportunity, updateOpportunity } from "@/app/(dashboard)/opportunities/actions";
 import { toExpectedCloseMonthInput } from "@/lib/opportunities/expected-close-date";
 import { OPPORTUNITY_GRADE } from "@/lib/opportunities/grade";
+import { POOL_OWNER_VALUE } from "@/lib/customers/constants";
 import type { ConfigOptionItem } from "@/lib/config-options";
 import type { ActionResult } from "@/lib/action-result";
 import type { OpportunityStatus } from "@prisma/client";
@@ -43,7 +44,7 @@ export type OpportunityFormValues = {
   winProbability: number | null;
   competitor: string | null;
   notes: string | null;
-  ownerId: string;
+  ownerId: string | null;
   status?: OpportunityStatus;
   amountLocked?: boolean;
 };
@@ -95,7 +96,10 @@ function buildInitialState(
       initial?.winProbability != null ? String(initial.winProbability) : "",
     competitor: initial?.competitor ?? "",
     notes: initial?.notes ?? "",
-    ownerId: initial?.ownerId ?? currentUserId,
+    ownerId:
+      initial && "ownerId" in initial
+        ? (initial.ownerId ?? POOL_OWNER_VALUE)
+        : currentUserId,
   };
 }
 
@@ -167,7 +171,10 @@ export function OpportunityForm({
     formData.set("winProbability", form.winProbability);
     formData.set("competitor", form.competitor);
     formData.set("notes", form.notes);
-    formData.set("ownerId", showOwnerSelect ? form.ownerId : fixedOwner.id);
+    formData.set(
+      "ownerId",
+      showOwnerSelect ? (form.ownerId ?? POOL_OWNER_VALUE) : fixedOwner.id
+    );
     formData.set("partiesJson", partiesToJson(parties));
     if (confirmDuplicate) formData.set("confirmDuplicate", "1");
 
@@ -321,8 +328,11 @@ export function OpportunityForm({
             id="ownerId"
             label="负责销售 *"
             name="ownerId"
-            options={(salesUsers ?? []).map((u) => ({ value: u.id, label: u.name }))}
-            value={form.ownerId}
+            options={[
+              { value: POOL_OWNER_VALUE, label: "公海池（未分配）" },
+              ...(salesUsers ?? []).map((u) => ({ value: u.id, label: u.name })),
+            ]}
+            value={form.ownerId ?? POOL_OWNER_VALUE}
             onValueChange={(ownerId) => patchForm({ ownerId })}
             className={FORM_GRID_CELL}
             labelClassName={FORM_GRID_LABEL}

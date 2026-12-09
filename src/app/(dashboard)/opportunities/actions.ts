@@ -128,7 +128,8 @@ async function validateCustomerConfigFields(data: {
 
 async function resolveOwnerId(role: UserRole, userId: string, ownerId: string | null | undefined) {
   if (role === "SALES") return userId;
-  if (canManageOpportunityOwner(role) && ownerId) {
+  if (canManageOpportunityOwner(role)) {
+    if (!ownerId) return null;
     await assertSelectableSalesOwner(role, userId, ownerId);
     return ownerId;
   }
@@ -403,17 +404,19 @@ export async function updateOpportunity(id: string, formData: FormData): Promise
     const stageLabels = labelMaps[CONFIG_CATEGORY.OPPORTUNITY_STAGE] ?? {};
     const gradeLabels = labelMaps[CONFIG_CATEGORY.OPPORTUNITY_GRADE] ?? {};
 
-    const ownerUser = await prisma.user.findUnique({
-      where: { id: ownerId },
-      select: { name: true },
-    });
+    const ownerUser = ownerId
+      ? await prisma.user.findUnique({
+          where: { id: ownerId },
+          select: { name: true },
+        })
+      : null;
 
     const changes = buildOpportunityEditChanges(
       existing,
       {
         title: parsed.title.trim(),
         ownerId,
-        ownerName: ownerUser?.name ?? ownerId,
+        ownerName: ownerUser?.name ?? (ownerId ? ownerId : "公海池"),
         expectedAmount: parsed.expectedAmount,
         expectedCloseDate: parsed.expectedCloseDate,
         stage,
@@ -464,6 +467,21 @@ export async function updateOpportunity(id: string, formData: FormData): Promise
 
     revalidatePath("/opportunities");
     revalidatePath(`/opportunities/${id}`);
+
+    if (existing.ownerId !== ownerId) {
+      const { recordOwnershipChange, ENTITY_TYPES } = await import(
+        "@/lib/audit/ownership-change"
+      );
+      await recordOwnershipChange({
+        entityType: ENTITY_TYPES.OPPORTUNITY,
+        entityId: id,
+        actorUserId: session.user.id,
+        entityTitle: parsed.title.trim(),
+        fromOwnerName: existing.owner?.name,
+        toOwnerName: ownerUser?.name,
+        reason: "手动修改商机负责人",
+      });
+    }
 
     if (changes.length > 0) {
       const { recordEntityOperation, ENTITY_TYPES } = await import(
@@ -665,9 +683,11 @@ export async function createOpportunityFollowUp(formData: FormData): Promise<Act
       return { error: "商机未关联主客户，无法写入客户往来" };
     }
 
-    const { listPendingAssignmentsForFollowUp, completeWeeklyAssignmentsByIds } = await import(
-      "@/lib/today-work/assignment-follow-up-complete"
-    );
+    const {
+      assertCompletableAssignmentIds,
+      listPendingAssignmentsForFollowUp,
+      completeWeeklyAssignmentsByIds,
+    } = await import("@/lib/today-work/assignment-follow-up-complete");
     const { resolveOpportunityFollowUpConfirmStatus } = await import(
       "@/lib/follow-ups/confirm-status"
     );
@@ -683,12 +703,11 @@ export async function createOpportunityFollowUp(formData: FormData): Promise<Act
         return { error: "请选择是否完成指派任务" };
       }
       if (!skipAssignmentCompletion) {
-        const pendingIdSet = new Set(pendingAssignments.map((a) => a.id));
-        for (const id of completedAssignmentIds) {
-          if (!pendingIdSet.has(id)) {
-            return { error: "所选任务无效或已完成" };
-          }
-        }
+        await assertCompletableAssignmentIds({
+          assigneeId: session.user.id,
+          customerId: existing.customerId,
+          assignmentIds: completedAssignmentIds,
+        });
       }
     }
 
@@ -725,7 +744,7 @@ export async function createOpportunityFollowUp(formData: FormData): Promise<Act
         });
       }
 
-      await tx.followUp.create({
+      const createdFollowUp = await tx.followUp.create({
         data: {
           customerId: existing.customerId!,
           opportunityId: parsed.opportunityId,
@@ -743,6 +762,14 @@ export async function createOpportunityFollowUp(formData: FormData): Promise<Act
           },
         },
       });
+
+      if (confirmStatus === "CONFIRMED" && existing.customerId) {
+        const { closeDuePendingFollowPlansForCustomer } = await import("@/lib/follow-ups/unified");
+        await closeDuePendingFollowPlansForCustomer(tx, existing.customerId, {
+          now: new Date(),
+          excludeFollowUpIds: [createdFollowUp.id],
+        });
+      }
 
       if (hasPendingAssignments && !skipAssignmentCompletion) {
         await completeWeeklyAssignmentsByIds(tx, {

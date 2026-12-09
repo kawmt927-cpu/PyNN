@@ -121,6 +121,12 @@ export const PRIMARY_NAV: PrimaryNavItem[] = [
         permissions: ["nav.opportunities"],
       },
       { id: "contracts", label: "合同", href: "/contracts", permissions: ["nav.contracts"] },
+      {
+        id: "offboard",
+        label: "离职交接",
+        href: "/customers/offboard",
+        permissions: ["customers.manage"],
+      },
     ],
   },
   {
@@ -372,6 +378,17 @@ export function isHubTabActive(tabHref: string, pathname: string, search: string
     if (pathname !== path) return false;
   }
 
+  if (path === "/customers") {
+    if (tabHref === "/customers") {
+      return (
+        !pathname.startsWith("/customers/offboard") &&
+        (pathname === "/customers" || pathname.startsWith("/customers/"))
+      );
+    }
+    if (tabHref === "/customers/offboard") {
+      return pathname === "/customers/offboard" || pathname.startsWith("/customers/offboard/");
+    }
+  }
   if (path === "/contracts") {
     // 外部成本等子页仍归在「合同」下高亮
     return (

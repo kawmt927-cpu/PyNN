@@ -356,19 +356,21 @@ export async function approveOpportunityConfirm(formData: FormData) {
   const { createAppNotification, NOTIFICATION_TYPES } = await import(
     "@/lib/notifications/app-notifications"
   );
-  await createAppNotification({
-    type: NOTIFICATION_TYPES.OPPORTUNITY_CONFIRM_RESULT,
-    title: "商机已确认入库",
-    body: `${opportunity.customer?.name ?? "客户"}：商机「${opportunity.title}」已确认入库`,
-    linkHref: `/opportunities/${opportunityId}`,
-    recipientUserIds: [notifyUserId],
-    pushWeCom: true,
-    meta: {
-      opportunityId,
-      customerId: opportunity.customerId,
-      result: "CONFIRMED",
-    },
-  });
+  if (notifyUserId) {
+    await createAppNotification({
+      type: NOTIFICATION_TYPES.OPPORTUNITY_CONFIRM_RESULT,
+      title: "商机已确认入库",
+      body: `${opportunity.customer?.name ?? "客户"}：商机「${opportunity.title}」已确认入库`,
+      linkHref: `/opportunities/${opportunityId}`,
+      recipientUserIds: [notifyUserId],
+      pushWeCom: true,
+      meta: {
+        opportunityId,
+        customerId: opportunity.customerId,
+        result: "CONFIRMED",
+      },
+    });
+  }
 
   revalidateApprovalPaths(opportunity.customerId ?? undefined);
 }
@@ -405,21 +407,23 @@ export async function rejectOpportunityConfirm(formData: FormData) {
   const { createAppNotification, NOTIFICATION_TYPES } = await import(
     "@/lib/notifications/app-notifications"
   );
-  await createAppNotification({
-    type: NOTIFICATION_TYPES.OPPORTUNITY_CONFIRM_RESULT,
-    title: "商机未通过确认",
-    body: `${opportunity.customer?.name ?? "客户"}：商机「${opportunity.title}」已被驳回${
-      reason ? `（${reason}）` : ""
-    }`,
-    linkHref: `/opportunities/${opportunityId}`,
-    recipientUserIds: [notifyUserId],
-    pushWeCom: true,
-    meta: {
-      opportunityId,
-      customerId: opportunity.customerId,
-      result: "REJECTED",
-    },
-  });
+  if (notifyUserId) {
+    await createAppNotification({
+      type: NOTIFICATION_TYPES.OPPORTUNITY_CONFIRM_RESULT,
+      title: "商机未通过确认",
+      body: `${opportunity.customer?.name ?? "客户"}：商机「${opportunity.title}」已被驳回${
+        reason ? `（${reason}）` : ""
+      }`,
+      linkHref: `/opportunities/${opportunityId}`,
+      recipientUserIds: [notifyUserId],
+      pushWeCom: true,
+      meta: {
+        opportunityId,
+        customerId: opportunity.customerId,
+        result: "REJECTED",
+      },
+    });
+  }
 
   revalidateApprovalPaths(opportunity.customerId ?? undefined);
 }

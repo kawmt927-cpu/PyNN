@@ -565,12 +565,32 @@ export async function updateContract(contractId: string, formData: FormData): Pr
     const { recordEntityOperation, ENTITY_TYPES } = await import(
       "@/lib/audit/entity-operation-log"
     );
+    const ownerChanged = existing.ownerId !== ownerId;
+    let ownerChangeDetail: string | null = null;
+    if (ownerChanged) {
+      const [fromOwner, toOwner] = await Promise.all([
+        prisma.user.findUnique({ where: { id: existing.ownerId }, select: { name: true } }),
+        prisma.user.findUnique({ where: { id: ownerId }, select: { name: true } }),
+      ]);
+      ownerChangeDetail = `负责人：${fromOwner?.name ?? existing.ownerId} → ${toOwner?.name ?? ownerId}`;
+      const { recordOwnershipChange } = await import("@/lib/audit/ownership-change");
+      await recordOwnershipChange({
+        entityType: ENTITY_TYPES.CONTRACT,
+        entityId: contractId,
+        actorUserId: session.user.id,
+        entityTitle: parsed.title.trim(),
+        fromOwnerName: fromOwner?.name,
+        toOwnerName: toOwner?.name,
+        reason: "手动修改合同负责人",
+      });
+    }
     await recordEntityOperation({
       entityType: ENTITY_TYPES.CONTRACT,
       entityId: contractId,
       userId: session.user.id,
       action: "更新",
       summary: `更新合同「${parsed.title.trim()}」`,
+      detail: ownerChangeDetail,
     });
 
     return { redirectTo: `/contracts/${contractId}` };
